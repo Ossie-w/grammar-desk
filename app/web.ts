@@ -1,3 +1,4 @@
+import {lessons} from '../content/course'
 export const pages=import.meta.env.MODE==='pages'
 export const bookFiles:string[]=[]
 export function choosePDF(b:number,file:File){
@@ -44,10 +45,11 @@ export async function connect(data:any,create:boolean,file?:File){
  const imported=parsed.format==='grammar-desk-v1'?parsed.data:parsed
  if(!imported||Array.isArray(imported)||typeof imported!=='object'||Object.keys(imported).some(k=>!/^([a-zA-Z0-9_-]+)$/.test(k)||['constructor','__proto__','prototype'].includes(k)))throw Error('无法识别学习档案')
  if(parsed.format!=='grammar-desk-v1'&&!Object.keys(imported).some(k=>/^(page$|prefs$|log_|note\d)/.test(k)))throw Error('请使用学习档案 JSON 文件')
- if(imported.id!=null&&(!Number.isInteger(imported.id)||imported.id<0||imported.id>22))throw Error('课程编号不兼容')
+ if(imported.id!=null&&(!Number.isInteger(imported.id)||imported.id<0||imported.id>=lessons.length))throw Error('课程编号不兼容')
  if(!confirm('用所选文件打开进度？未保存的本次学习将被替换。'))return data
  handle=next&&parsed.format==='grammar-desk-v1'&&await next.requestPermission({mode:'readwrite'})==='granted'?next:null
  version=f.lastModified
  return {...imported,page:'学习首页',prefs:{...imported.prefs,online:false}}
 }
+
 

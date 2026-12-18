@@ -6,12 +6,16 @@ const families:Record<string,string>={
 export function Tree({l}:{l:Lesson}){
  const [picked,set]=useState('')
  function phrase(text:string,label:string){
- return <details key={text+label} open><summary>{label} · {text}</summary><div className="tabs">{text.replace(/[,.]/g,'').split(' ').map((t,i)=><button key={i} className={picked===t?'sel':''} onClick={()=>set(t)}>{t}　<small>{families[t.toLowerCase()]||'待分析'}</small></button>)}</div></details>
+ if(l.id>=23)return <p><small>{label}</small>　{ text }</p>
+ return <details key={text+label} open><summary>{label} · {text}</summary><div className="tabs">{text.replace(/[,.]/g,'').split(' ').map((t,i)=><button key={i} className={picked===t?'sel':''} onClick={()=>set(t)}>{t}　<small>{l.id>=23?'':families[t.toLowerCase()]||'待分析'}</small></button>)}</div></details>
  }
  const render=([r,w]:string[])=>phrase(w,role[r])
- const groups=l.id===3?[['S','She'],['V','chose'],['O','a quiet room']]:l.id===18?[['S','The student who called'],['V','left']]:l.parts
- return <div className="branch">{l.id===21?<>{phrase('Sales rose','第一分句')}{phrase('but','连接词')}{phrase('profits fell','第二分句')}</>:<>
+ const groups=l.id===3?[['S','She'],['V','chose'],['O','a quiet room']]:l.id===17?[['S','The student who called'],['V','left']]:l.parts
+ if(l.id>=23)return <div className="branch">{groups.map(([r,w],i)=><div key={i}>{phrase(w,role[r])}</div>)}<small>按原句顺序展示短语分组。</small></div>
+ return <div className="branch">{l.id===20?<>{phrase('Sales rose','第一分句')}{phrase('but','连接词')}{phrase('profits fell','第二分句')}</>:<>
  {groups.filter(([r])=>r==='S').map(render)}
  <details open><summary>谓语及附加成分</summary><div className="branch">{groups.filter(([r])=>r!=='S').map(render)}</div></details></>}
- {picked&&<p>当前词　{picked} · {families[picked.toLowerCase()]}</p>}</div>
+ {l.id<23&&picked&&<p>当前词　{picked} · {families[picked.toLowerCase()]}</p>}</div>
 }
+
+

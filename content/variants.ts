@@ -1,4 +1,5 @@
 // Parallel examples for application, contrast and delayed recall.
+import {expansion} from './expansion.ts'
 export const variants=`Students challenge ideas.|学生质疑观点。|把主语改成“一位学生”。|A student challenges ideas.|idea 在这里充当什么成分？|ideas 是宾语，单数主语要求 challenges。
 The price of books has fallen.|书价下降了。|把价格改为复数。|The prices of books have fallen.|为什么不用 have？|中心词 price 为单数，of books 不控制一致。
 We reviewed the draft carefully.|我们仔细审阅了草稿。|把 carefully 移到动词前。|We carefully reviewed the draft.|草稿和仔细分别承担什么功能？|the draft 是宾语，carefully 是方式状语。
@@ -22,7 +23,9 @@ If I lived closer, I would walk.|如果我住得近些，我就会走路去。|�
 The test was short, but it was hard.|测试很短，却很难。|用 although 改写。|Although the test was short, it was hard.|改写后 but 为什么消失？|although 已引出让步从句。
 Rarely do we see such precision.|我们很少见到这样的精确度。|改成普通语序。|We rarely see such precision.|do 是从哪里来的？|否定意义副词前置引发倒装，需要 do 支持。
 The interviews were recorded in May.|访谈录制于五月。|改用研究人员作主语。|The researchers recorded the interviews in May.|如果上文在讲访谈，哪一句衔接更好？|被动句以访谈为话题，更容易承接。`.split('\n').map(x=>x.split('|'))
+variants.push(...expansion.map(x=>x.variant))
 export function drillFor(id:number,index:number){
  const [sentence,zh,change,changed,q,why]=variants[id]
  return [['快速组句',zh,sentence,why],['句型替换',sentence+' '+change,changed,why],['语法转换',changed+' 还原为“'+zh+'”',sentence,why],['渐进扩句',sentence+' 补充原因或背景，再加一个细节。',sentence+' '+ '（先保留主干，再尝试加入 because 或 when 引导的从句。）',why],['语感校准',sentence+' '+q,why,change+' '+changed],['一意多译',zh+' 请尝试两种说法。',sentence,'参考一种译法，另一种可换用近义词或改变句子结构。'+why]][index]
 }
+

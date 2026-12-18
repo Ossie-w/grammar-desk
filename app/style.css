@@ -1,4 +1,16 @@
 *{box-sizing:border-box}
+.connections{display:flex;align-items:flex-start;flex-direction:column;gap:4px}
+.connections .link{text-align:left}
+.workbook.card{padding:16px 20px}
+.workbook .tabs{margin:10px 0}
+.workbook textarea{margin-top:8px;line-height:1.55}
+.reconstruct{border-block:1px solid var(--line);margin:12px 0 22px}
+.tiles{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+.tiles button{font:18px Georgia;min-height:40px}
+.tiles.answer{border-radius:10px;background:var(--soft);padding:14px;min-height:74px}
+.tiles.answer button{border-color:var(--accent)}
+.workbook .row{margin-bottom:0!important}
+.workbook .sel{background:var(--soft);color:var(--accent)}
 body{font:15px/1.62 "Segoe UI","Microsoft YaHei UI",sans-serif}
 .shell{--bg:#f8f8f5;--panel:#fff;--fg:#252a32;--primary:#34466b;--accent:#23776f;--muted:#657183;--line:#e4e7e8;--soft:#e8f2ef;--light:#eef1f7;--hero:#e9eef6;--warning:#94601d;display:flex;background:var(--bg);color:var(--fg);min-height:100vh}
 .dark{--bg:#151d28;--fg:#edf1fa;--panel:#1e2837;--primary:#c4d6ff;--accent:#81d6c7;--line:#384452;--soft:#203f41;--muted:#b5c1ce;--hero:#283953;--light:#303e55;--warning:#ecc583;color-scheme:dark}
@@ -117,4 +129,6 @@ input[type=number]{width:76px}
 @media(max-width:1100px){nav{flex-basis:186px;padding-inline:10px}.grid{grid-template-columns:1.45fr 1fr;gap:14px}.card{padding:19px}.task{gap:9px}main{padding:26px 3.5%}.hero>div{max-width:60%}.hero img{width:42%}}
 @media(max-width:820px){nav{display:none}.mobile nav{display:flex;position:fixed;top:61px;bottom:0;height:auto;width:230px;box-shadow:10px 5px 24px #10223a26}.grid{display:block}header{height:61px;padding:0 10px;gap:4px}header button{padding:8px}header span{padding-left:9px}header small{font-size:11px;padding:0}h1{font-size:24px}.task small{font-size:12px}}
 @media(max-width:560px){.hero img{width:42%;height:42%;right:-2%;top:auto;bottom:0}.hero>div{max-width:100%}.hero{padding:22px}.hero em{font-size:18px;margin-bottom:34px}.hero h2{font-size:24px}.switch{margin-top:5px}header span{display:none}main{padding:20px 14px}.task i{width:32px;height:32px}.task>svg{display:none}.card{padding:16px}.tabs{gap:6px}button,select{padding:7px 9px}.row{gap:6px}.part{font-size:19px}}
+
+
 

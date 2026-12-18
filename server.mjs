@@ -110,7 +110,7 @@ const server=createServer(async(req,res)=>{
  if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('接口须使用 HTTPS')
  const credential=JSON.parse(crypt(fs.readFileSync(secret),false).toString())
  if(credential.base!==base)throw Error('接口已更改，请为此地址重新保存密钥')
- const r=await fetch(base.replace(/\/$/,'')+'/chat/completions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+credential.token,'Content-Type':'application/json'},body:JSON.stringify({model:opts.model||'deepseek-chat',messages:[{role:'user',content:a.text.slice(0,16000)}],max_tokens:1800}),signal:AbortSignal.timeout(60000)})
+ const r=await fetch(base.replace(/\/$/,'')+'/chat/completions',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+credential.token,'Content-Type':'application/json'},body:JSON.stringify({model:opts.model||'deepseek-flash',messages:[{role:'user',content:a.text.slice(0,16000)}],max_tokens:1800}),signal:AbortSignal.timeout(60000)})
  if(!r.ok)throw Error('接口返回 '+r.status+'，请检查模型、额度和密钥')
  const b=await r.json();return send({reply:b.choices[0].message.content,usage:b.usage?.total_tokens||0})
  }else return send({},404)
@@ -128,6 +128,7 @@ const server=createServer(async(req,res)=>{
 server.on('error',e=>{if(e.code==='EADDRINUSE'&&process.argv.includes('--open'))open();else throw e})
 function open(){execFileSync('rundll32.exe',['url.dll,FileProtocolHandler','http://'+host],{windowsHide:true})}
 server.listen(port,'127.0.0.1',()=>{console.log('http://'+host,root);if(process.argv.includes('--open')){idle(120000);open()}})
+
 
 
 

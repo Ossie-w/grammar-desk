@@ -1,3 +1,4 @@
-{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","jsx":"react-jsx","skipLibCheck":true,"resolveJsonModule":true,"noEmit":true,"types":["vite/client"],"strict":false},"include":["app","content/*.ts"]}
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","jsx":"react-jsx","skipLibCheck":true,"resolveJsonModule":true,"allowImportingTsExtensions":true,"noEmit":true,"types":["vite/client"],"strict":false},"include":["app","content/*.ts"]}
+
 
 

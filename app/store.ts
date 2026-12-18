@@ -64,9 +64,11 @@ export const today=(t=Date.now())=>new Date(t-new Date(t).getTimezoneOffset()*60
 export const logs=():Log[]=>(Object.entries(state.data).filter(([k])=>k.startsWith('log_')).map(([,v])=>v as Log)).sort((a,b)=>a.t-b.t)
 export function schedule(){
  const events=logs()
+ const buckets=lessons.map(()=>[] as Log[])
+ for(const e of events)if(e.kind!=='词汇')buckets[e.id]?.push(e)
  return lessons.map(({id})=>{
  let streak=0,due=0,last:Log|undefined,level=1,misses=0
- const rows=events.filter(e=>e.id===id&&e.kind!=='词汇')
+ const rows=buckets[id]
  for(const e of rows){
  if(!e.ok||!['未标记','确定'].includes(e.confidence)){streak=0;if(!e.ok)misses++;level=Math.max(1,level-Number(!e.ok));due=e.t+(e.ok?86400000:600000)}
  else{streak++;if(streak%2===0)level=Math.min(5,level+1)
@@ -93,6 +95,7 @@ export function download(name:string,text:string){
  if(pages)return exportText(name,text)
  flush().then(()=>post('export',{name,text})).then(r=>alert('已保存到项目目录 exports/'+r.file)).catch(e=>alert('导出失败 '+e))
 }
+
 
 
 

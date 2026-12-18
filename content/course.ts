@@ -1,5 +1,6 @@
+import {expansion} from './expansion.ts'
 export const topics='词类与句子成分|基本句型与动词配价|名词、代词与限定词|动词、时态与体|语态与情态动词|形容词、副词与修饰关系|介词与介词短语|非谓语动词|名词性从句|定语从句|状语从句|条件句与虚拟语气|并列、连接与逻辑关系|倒装、强调与省略|信息结构与语用'.split('|')
-export const role:Record<string,string>={S:'主语',V:'动词',O:'宾语',C:'补语',A:'状语',M:'定语',I:'间接宾语',D:'直接宾语',L:'连接词',P:'介词',N:'名词中心语',H:'中心语'}
+export const role:Record<string,string>={S:'主语',V:'动词',O:'宾语',C:'补语',A:'状语',M:'定语',I:'间接宾语',D:'直接宾语',L:'连接词',P:'介词',N:'名词中心语',H:'中心语',T:'小品词',E:'存在句名词短语',R:'外置主语从句',F:'补充关系从句'}
 export const books=['中级语法 · 第五版','中级补充练习','高级语法 · 第三版']
 export const source=(u:number)=>[+(u<0)*2,Math.abs(u)*2+(u<0?11:12)]
 export const lessons=`0|词性与句子成分|Word class & function|S:Words/V:shape/O:thought.|语言塑造思想。|词性说明一个词属于哪类，句子成分说明它在这一句做什么。先找动词，再问谁做了什么。|A noun can serve as a subject or an object.|把 Words 和 thought 对换，名词仍是名词，主宾位置却互换了。|短语整体也能充当成分。不要把每个词都标成一个独立的句子成分。|Ideas shape language. 哪个词是宾语？|language|Ideas|shape|shape 表示塑造，language 是被塑造的对象。|shape thought|塑造思想|-28|语言塑造文化。|Language shapes culture.
@@ -30,6 +31,16 @@ const parts=tree.split('/').map(s=>s.split(':'))
 if(id===3)parts.splice(2,1,['D','a'],['M','quiet'])
 return {id,g:+g,title,en,parts,zh,intro,english,detail,deep,q,answer,b,c,why,word,meaning,unit:+unit,task,output,sentence:parts.map(x=>x[1]).join(' ')}
 })
+lessons.push(...expansion)
+export const sequence=topics.flatMap((_,g)=>{
+ const group=lessons.filter(x=>x.g===g)
+ if(g!==3)return group
+ const order=[2,1,5,6,7,9,10,12,15,18,19,23,24]
+ return group.sort((a,b)=>order.indexOf(a.unit)-order.indexOf(b.unit))
+})
+export const position=(id:number)=>sequence.findIndex(x=>x.id===id)
+export const step=(id:number,n=1)=>sequence[position(id)+n]
+export const diagnostics=lessons.slice(0,23)
 export type Lesson=typeof lessons[number]
 export const drills=[
 ['快速组句','研究人员发现这个结果很意外。','The researchers found the result surprising.','find + 宾语 + 形容词'],
@@ -38,4 +49,5 @@ export const drills=[
 ['渐进扩句','She spoke. 依次加入“自信地”“在会议上”“尽管她紧张”。','She spoke confidently at the conference although she was nervous.','方式、地点、让步分句依次加入。'],
 ['语感校准','She explained me the problem. 自然吗？请改写并说明原因。','She explained the problem to me.','通常用 explain something to someone。'],
 ['一意多译','用两种结构表达“尽管很累，他还是完成了报告”。','Although he was tired, he finished the report. / Despite his fatigue, he finished the report.','比较从句和名词短语。']]
+
 

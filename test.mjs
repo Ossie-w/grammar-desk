@@ -28,10 +28,28 @@ for(const s of ['中级语法 · 第五版','中级补充练习','高级语法 �
 await click(s);await click('目录');await p.locator('canvas:visible').waitFor({timeout:10000});console.log(s,'rendered')}
 await p.locator('[name=query]').fill('object complement');await click('检索');await p.locator('.results .task').first().click();await p.locator('canvas:visible').waitFor()
 await p.locator('[name=query]').fill('relative clauses');await click('检索');await p.locator('.results .task').last().click();await p.locator('canvas:visible').waitFor()
+await nav('语法课程')
+await p.locator('[aria-label="选择微课"]').selectOption('7')
+await click('下一课')
+assert.equal(await p.locator('article h1').textContent(),'名词后面的介词短语')
+await click('做本单元原书练习')
+await p.locator('.drawer canvas:visible').waitFor()
+await click('核对答案 p.276')
+await p.locator('.drawer [aria-label="原书作答"]').fill('local test')
+await click('待复习')
+await wait()
+await p.reload()
+await nav('复习与错题');await p.getByText('高级语法 · 第三版 · Unit 57').click()
+assert.equal(await p.locator('[aria-label="原书作答"]').inputValue(),'local test')
+await click('中级补充练习')
+await p.locator('[aria-label="选择原书练习"]').selectOption('200')
+await click('核对答案 p.146')
+await p.locator('canvas:visible').waitFor()
 await nav('句法分析');await click('句法层次与词性');assert.ok(await p.locator('.branch').count()>0)
 await nav('学习首页');await p.setViewportSize({width:390,height:844});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390)
 assert.equal(errors.length,0);console.log('passed')
 }finally{await browser.close();child.kill()}
+
 
 
 

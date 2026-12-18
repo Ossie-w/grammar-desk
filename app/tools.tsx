@@ -3,44 +3,58 @@ import {profile} from './store'
 import React,{useEffect,useRef,useState} from 'react'
 import{Check,ArrowRight,BookOpen,PenLine,MessagesSquare,Star,ChevronRight,ChevronLeft,Search,Download,Bookmark,ArrowUpRight}from'lucide-react'
 import{state,save,pref,go,post,flush,schedule,logs,today,download}from'./store'
-import{books,lessons,Lesson,topics,source,role}from'../content/course'
+import{books,lessons,Lesson,topics,source,role,sequence,step,position}from'../content/course'
 import {Tree} from './syntax'
+import {related} from '../content/pairings'
+import {Workbook,startExercise,Reconstruction,CoursePicker} from './practice'
 import full from '../content/web-catalog.json'
 const catalog=full
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 type Props={l:Lesson}
 const open=(b:number,n:number)=>save({book:b,['page'+b]:n},200)
-function Pick({l}:{l:Lesson}){return <select value={l.id} onChange={e=>go(state.data.page,+e.target.value)}>{lessons.map(x=><option value={x.id} key={x.id}>{x.title}</option>)}</select>}
+function Pick({l}:{l:Lesson}){return <CoursePicker l={l} onPick={id=>go(state.data.page,id)}/>}
 function Source({l,side}:{l:Lesson,side?:(s:string)=>void}){
  const [b,n]=source(l.unit)
- return <button className="link" onClick={()=>{open(b,n);side?side('教材原文'):go('教材中心')}}>{books[b]} · Unit {Math.abs(l.unit)} · 书页 {Math.abs(l.unit)*2} / PDF {n}<ArrowUpRight/></button>
+ return <button className="link" onClick={()=>{save({workbook:false},200);open(b,n);side?side('教材原文'):go('教材中心')}}>{books[b]} · Unit {Math.abs(l.unit)} · 书页 {Math.abs(l.unit)*2} / PDF {n}<ArrowUpRight/></button>
+}
+function Connections({l,side}:Props&{side:(s:string)=>void}){
+ const [companion,first]=related(l.unit)
+ const [b,n]=source(companion)
+ const group=first&&catalog.find(x=>x.b===1&&parseInt(x.label.match(/\d+/)![0])===first)
+ return <div className="connections"><small>对照阅读 · 例句为原创，以下为主题相关单元</small>
+ <Source l={l} side={side}/>
+ <button className="link" onClick={()=>{save({workbook:false},200);open(b,n);side('教材原文')}}>{books[b]} · Unit {Math.abs(companion)} · 书页 {Math.abs(companion)*2} / PDF {n}<ArrowUpRight/></button>
+ {group&&<button className="link" onClick={()=>{startExercise(1,first!);side('教材原文')}}>相关补充练习 · {group.label.split(' · ')[0]}<ArrowUpRight/></button>}
+ </div>
 }
 function Catalog({topic,book,side}:{topic?:number,book?:number,side?:(s:string)=>void}){
  const list=catalog.filter(x=>(topic==null||x.g===topic)&&(book==null||x.b===book))
- return <details><summary>原书索引 · {list.length} 个单元或练习组</summary>{list.map(x=><button key={x.b+'-'+x.n} className="task" onClick={()=>{open(x.b,x.n);side?side('教材原文'):go('教材中心')}}><span>{x.label}<small>{books[x.b]} · 书页 {x.print} / PDF {x.n}</small></span><ChevronRight/></button>)}</details>
+ return <details><summary>原书索引 · {list.length} 个单元或练习组</summary>{list.map(x=><button key={x.b+'-'+x.n} className="task" onClick={()=>{save({workbook:false},200);open(x.b,x.n);side?side('教材原文'):go('教材中心')}}><span>{x.label}<small>{books[x.b]} · 书页 {x.print} / PDF {x.n}</small></span><ChevronRight/></button>)}</details>
 }
 export function Reader({l,side}:Props&{side:(s:string)=>void}){
  const d=state.data,p=d.prefs||{},id=l.id
  useEffect(()=>{save({resume:id},500)},[id])
  function finish(){save({['read'+id]:today(),resume:null});go('专项训练',id,{mode:'自由'})}
- return <><div className="row"><h1>语法课程</h1><button onClick={()=>go('专项训练',lessons.find(x=>x.g===l.g)!.id,{mode:'专题前测'})}>专题前测</button><button onClick={()=>go('知识体系')}>全部专题 <ChevronRight/></button></div>
+ return <><div className="row"><h1>语法课程</h1><button onClick={()=>go('专项训练',sequence.find(x=>x.g===l.g)!.id,{mode:'专题前测'})}>专题前测</button><button onClick={()=>go('知识体系')}>全部专题 <ChevronRight/></button></div>
  <div className="tabs"><Pick l={l}/><select value={p.lang||'双语'} onChange={e=>pref({lang:e.target.value})}>{['双语','中文讲解','英文优先'].map(x=><option key={x}>{x}</option>)}</select><button onClick={()=>pref({size:Math.max(15,(p.size||18)-1)})}>A−</button><button onClick={()=>pref({size:Math.min(28,(p.size||18)+1)})}>A+</button><button onClick={()=>pref({space:p.space===2.25?1.85:2.25})}>行距</button><button onClick={()=>pref({wide:!p.wide})}>宽度</button><button onClick={()=>side('研习笔记')}><PenLine/>笔记</button>{!pages&&<button onClick={()=>side('AI 助教')}>提问</button>}</div>
  <article className="card" style={{fontSize:p.size||18,lineHeight:p.space||1.85,maxWidth:p.wide?1000:800}}>
  <small>专题 {l.g+1}　/　{topics[l.g]}　·　原创讲解　·　约 5 分钟</small><h1>{l.title}</h1><em>{l.en}</em>
  <blockquote><div className="english">{l.sentence}</div>{p.lang!=='英文优先'&&l.zh}<div><button className="link" onClick={()=>go('句法分析',id)}>逐层分析 <ArrowRight/></button></div></blockquote>
  <h3>直观理解</h3>{p.lang!=='中文讲解'&&<p className="english">{l.english}</p>}{p.lang==='英文优先'?<details><summary>中文解释</summary>{l.intro}</details>:l.intro}
  <h3>结构与辨析</h3>{l.detail}
- <details><summary>专业拓展 · 深入一层</summary>{l.deep}</details>
+ <details><summary>深入一层 · 用法与边界</summary>{l.deep}</details>
  <div className="row line"><span>{l.word}　{l.meaning}</span><button onClick={()=>save({['fav'+id]:!d['fav'+id]})}><Star fill={d['fav'+id]?'currentColor':'none'}/>收藏</button></div>
- <small>对照阅读 · 相关单元，例句为原创</small><Source l={l} side={side}/>{[3,4,5,7,8,9,13,18].includes(id)&&<button className="link" onClick={()=>{open(1,id===18?108:id===17?108:id===13||id<6?111:114);side('教材原文')}}>补充练习 · {id===18?'关系从句':id===13||id<6?'形容词与副词':'语序'}</button>}
- <Catalog topic={l.g} side={side}/><div className="tabs"><button onClick={()=>{const excerpt=window.getSelection()?.toString().trim()||l.sentence;save({['note'+id]:(d['note'+id]||'')+'\n> '+excerpt+'\n'});side('研习笔记')}}>摘录选中内容</button><button onClick={()=>save({['flag'+id]:!d['flag'+id]})}>{d['flag'+id]?'已标记存疑 · 取消':'标记存疑'}</button></div>
- <div className="row line"><button disabled={!id} onClick={()=>go('语法课程',id-1)}>上一课</button><button className="primary" onClick={finish}>学完并练习 <ArrowRight/></button><button disabled={id===22} onClick={()=>go('语法课程',id+1)}>下一课</button></div></article></>
+ <Reconstruction l={l}/><Connections l={l} side={side}/>
+ <div><button className="link" onClick={()=>{startExercise(source(l.unit)[0],Math.abs(l.unit));side('教材原文')}}>做本单元原书练习 <ArrowRight/></button></div><Catalog topic={l.g} side={side}/><div className="tabs"><button onClick={()=>{const excerpt=window.getSelection()?.toString().trim()||l.sentence;save({['note'+id]:(d['note'+id]||'')+'\n> '+excerpt+'\n'});side('研习笔记')}}>摘录选中内容</button><button onClick={()=>save({['flag'+id]:!d['flag'+id]})}>{d['flag'+id]?'已标记存疑 · 取消':'标记存疑'}</button></div>
+ <div className="row line"><button disabled={!step(id,-1)} onClick={()=>go('语法课程',step(id,-1).id)}>上一课</button><button className="primary" onClick={finish}>学完并练习 <ArrowRight/></button><button disabled={!step(id)} onClick={()=>go('语法课程',step(id).id)}>下一课</button></div></article></>
 }
 export function MapView(){
+ const [query,filter]=useState('')
+ const matches=sequence.filter(x=>[x.title,x.en,x.word,x.sentence,x.intro].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  const [view,set]=useState('知识树'),d=state.data,sc=schedule(),l=lessons[d.id||0]
- const node=(x:Lesson)=><button className="task" key={x.id} onClick={()=>go('语法课程',x.id)}><i>{d['read'+x.id]?<Check/>:x.id+1}</i><span>{x.title}<small>{x.en}</small></span><small>{sc[x.id].mastery?'已掌握':sc[x.id].weak?'需巩固':d['read'+x.id]?'已学':'未学'}</small><ChevronRight/></button>
- return <><h1>知识体系</h1><div className="tabs">{['知识树','关联图谱','学习路线','教材目录'].map(x=><button key={x} className={view===x?'sel':''} onClick={()=>set(x)}>{x}</button>)}</div><section className="card">
- {view==='知识树'?topics.map((t,i)=><details key={t} open={i===l.g}><summary>{String(i+1).padStart(2,'0')}　{t}　·　{lessons.filter(x=>x.g===i).length} 节</summary>{lessons.filter(x=>x.g===i).map(node)}<Catalog topic={i}/></details>):view==='学习路线'?<><h2>先巩固薄弱点，再按专题推进</h2>{[...lessons].sort((a,b)=>Number(sc[b.id].weak)-Number(sc[a.id].weak)).map(node)}</>:view==='教材目录'?books.map((x,i)=><button className="task" key={x} onClick={()=>{open(i,i===2?4:5);go('教材中心')}}>{x}<ArrowRight/></button>):<><Pick l={l}/><div className="graph"><small>建议先学</small>{l.id?node(lessons[l.id-1]):'起点'}<div>↓</div>{node(l)}<div>↙　　　↘</div><small>相关知识</small>{lessons.filter(x=>x.id!==l.id&&(x.unit===l.unit||x.g===l.g||x.id===l.id+1||x.id===0)).slice(-5).map(node)}</div></>}
+ const node=(x:Lesson)=><button className="task" key={x.id} onClick={()=>go('语法课程',x.id)}><i>{d['read'+x.id]?<Check/>:position(x.id)+1}</i><span>{x.title}<small>{x.en}</small></span><small>{sc[x.id].mastery?'已掌握':sc[x.id].weak?'需巩固':d['read'+x.id]?'已学':'未学'}</small><ChevronRight/></button>
+ return <><div className="row"><h1>知识体系</h1><input type="search" value={query} onChange={e=>filter(e.target.value)} placeholder="搜索中英文概念、例句或语块"/></div><small>{topics.length} 个专题 · {sequence.length} 节原创微课</small><div className="tabs">{['知识树','关联图谱','学习路线','教材目录'].map(x=><button key={x} className={view===x?'sel':''} onClick={()=>{filter('');set(x)}}>{x}</button>)}</div><section className="card">
+ {query.trim()?<><small>找到 {matches.length} 节课</small>{matches.map(node)}</>:view==='知识树'?topics.map((t,i)=><details key={t} open={i===l.g}><summary>{String(i+1).padStart(2,'0')}　{t}　·　{sequence.filter(x=>x.g===i).length} 节</summary>{sequence.filter(x=>x.g===i).map(node)}<Catalog topic={i}/></details>):view==='学习路线'?<><h2>先巩固薄弱点，再按专题推进</h2>{[...sequence].sort((a,b)=>Number(sc[b.id].weak)-Number(sc[a.id].weak)).map(node)}</>:view==='教材目录'?books.map((x,i)=><button className="task" key={x} onClick={()=>{open(i,i===2?4:5);go('教材中心')}}>{x}<ArrowRight/></button>):<><Pick l={l}/><div className="graph"><small>学习路线中的上一课</small>{step(l.id,-1)?node(step(l.id,-1)):'起点'}<div>↓</div>{node(l)}<div>↙　　　↘</div><small>相关知识</small>{lessons.filter(x=>x.id!==l.id&&(x.unit===l.unit||x.g===l.g||x.id===step(l.id)?.id||x.id===0)).slice(-5).map(node)}</div></>}
  </section></>
 }
 export function Analysis({l}:Props){
@@ -81,7 +95,7 @@ export function Books(){
  return <><h1>教材中心</h1><div className="tabs">{books.map((x,i)=><button key={i} className={b===i?'sel':''} onClick={()=>save({book:i})}>{x}</button>)}</div>
  {pages?<section className="card"><h2>在本机打开《{books[b]}》</h2><p>选择自己持有的 PDF，仅在本次会话中阅读，不上传。请使用对应版本以匹配页码。跨书全文检索请使用本地版。</p><input key={b} type="file" accept="application/pdf" onChange={e=>{const f=e.target.files?.[0];if(f){choosePDF(b,f);refresh(x=>x+1)}}}/></section>:<form className="tabs" onSubmit={async e=>{e.preventDefault();setQuery(e.currentTarget.query.value.trim().toLowerCase());set(await(await fetch('/search?q='+encodeURIComponent(e.currentTarget.query.value))).json())}}><input name="query" required placeholder="检索三本教材中的英文…"/><button><Search/>检索</button></form>}
  {results&&<section className="card results"><div className="row">{results.length} 页匹配 · OCR 可能有误<button onClick={()=>set(undefined)}>关闭</button></div>{query&&lessons.filter(x=>(x.en+' '+x.title+' '+x.sentence+' '+x.detail).toLowerCase().includes(query)).map(x=><button className="task" key={x.id} onClick={()=>{const [i,j]=source(x.unit);open(i,j);set(undefined)}}>关联阅读 · {x.title} / {books[source(x.unit)[0]]} · Unit {Math.abs(x.unit)}</button>)}{results.map(([i,j,t])=><button className="task" key={i+'-'+j} onClick={()=>{open(i,j);set(undefined)}}><span>{books[i]} · PDF {j}<small>{t}</small></span></button>)}</section>}
- <div className="tabs"><button onClick={()=>open(b,b===2?4:5)}>目录</button><button disabled={n===1} onClick={()=>open(b,n-1)}><ChevronLeft/></button><form key={b+'-'+n} onSubmit={e=>{e.preventDefault();open(b,+e.currentTarget.num.value)}}><input name="num" type="number" min="1" max={total} defaultValue={n} required/> / {total} <button>跳转</button></form><button disabled={n===total} onClick={()=>open(b,n+1)}><ChevronRight/></button><button onClick={()=>zoom(scale>=2?1:scale+.25)}>{scale*100}% ＋</button><button onClick={()=>save({['mark'+b+'_'+n]:!d['mark'+b+'_'+n]})}><Bookmark fill={d['mark'+b+'_'+n]?'currentColor':'none'}/></button></div>
+ <Workbook b={b} n={n}/><div className="tabs"><button onClick={()=>open(b,b===2?4:5)}>目录</button><button disabled={n===1} onClick={()=>open(b,n-1)}><ChevronLeft/></button><form key={b+'-'+n} onSubmit={e=>{e.preventDefault();open(b,+e.currentTarget.num.value)}}><input name="num" type="number" min="1" max={total} defaultValue={n} required/> / {total} <button>跳转</button></form><button disabled={n===total} onClick={()=>open(b,n+1)}><ChevronRight/></button><button onClick={()=>zoom(scale>=2?1:scale+.25)}>{scale*100}% ＋</button><button onClick={()=>save({['mark'+b+'_'+n]:!d['mark'+b+'_'+n]})}><Bookmark fill={d['mark'+b+'_'+n]?'currentColor':'none'}/></button></div>
  {Object.keys(d).filter(k=>k.startsWith('mark'+b+'_')&&d[k]).map(k=><button key={k} onClick={()=>open(b,+k.split('_')[1])}>第 {k.split('_')[1]} 页</button>)}
  <Catalog book={b}/>{(!pages||bookFiles[b])&&<Pdf key={bookFiles[b]||b} b={b} n={n} scale={scale}/>} </>
 }
@@ -139,7 +153,7 @@ export function SettingsPage(){
  <p>打开本地版导出的 JSON 或使用不支持自动保存的浏览器时，需另存档案或手动导出副本。网页版不包含 DeepSeek、SQLite 备份和教材原文件。</p></section>:<><section className="card"><div className="row"><h2>DeepSeek 与隐私</h2><label><input type="checkbox" checked={!!p.online} onChange={()=>pref({online:!p.online})}/>允许手动发送</label></div>
  <p>默认离线。只在点击发送时访问以下接口。请核对服务商域名，密钥通过 Windows 当前用户加密，备份不含密钥。</p>
  <form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;run('key',{key:JSON.stringify({base:p.base||base,token:f.token.value.trim()})});f.reset()}}>
- <label>接口地址 <input type="url" value={p.base??base} onChange={e=>pref({base:e.target.value})}/></label> <label>模型 <input value={p.model??'deepseek-chat'} onChange={e=>pref({model:e.target.value})}/></label>
+ <label>接口地址 <input type="url" value={p.base??base} onChange={e=>pref({base:e.target.value})}/></label> <label>模型 <input value={p.model??'deepseek-flash'} onChange={e=>pref({model:e.target.value})}/></label>
  <div className="tabs"><input type="password" name="token" required autoComplete="off" placeholder={state.key?'已保存，输入新密钥替换':'API Key'}/><button disabled={busy}>加密保存</button><button type="button" disabled={!state.key||busy} onClick={()=>run('key',{key:''})}>移除密钥</button></div></form>
  <small>累计用量 {d.tokens||0} tokens · 以服务商账单为准</small>
  <h3>可编辑的长期记忆</h3><p>只有在对话中勾选「个人记忆」才会发送。学习记录与笔记默认保留在本地。</p>
@@ -160,6 +174,11 @@ export function Stats(){
  <h3>自动化用时 · 含自评</h3>{[1,2,3,4,5].map(i=>{const a=rows.filter(x=>x.kind==='自动化'&&x.level===i);return a.length?<p key={i}>Lv.{i}　平均 {(a.reduce((n,x)=>n+x.ms,0)/a.length/1000).toFixed(1)} 秒 · {a.length} 次</p>:null})}
  {!rows.length&&<small>完成训练后显示数据</small>}</div></>
 }
+
+
+
+
+
 
 
 
